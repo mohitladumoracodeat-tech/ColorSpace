@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ivory: #FAF8F4;
+  --color-ivory-dark: #F1EDE5;
+  --color-surface: #FFFFFF;
+  --color-sage: #5E7363;
+  --color-sage-dark: #485A4C;
+  --color-sage-soft: #E9EFEA;
+  --color-charcoal: #2A2D2B;
+  --color-charcoal-muted: #5C625E;
+  --color-border-warm: #E5E0D7;
+  --font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: var(--color-ivory);
+    color: var(--color-charcoal);
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+  }
+}
+
+/* Subtle custom scrollbar for palette areas */
+.thin-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.thin-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.thin-scroll::-webkit-scrollbar-thumb {
+  background-color: #d6d0c4;
+  border-radius: 9999px;
+}
