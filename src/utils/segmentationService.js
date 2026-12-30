@@ -1,4 +1,9 @@
-import { pipeline, env } from '@huggingface/transformers'
+import {
+  AutoImageProcessor,
+  AutoModelForSemanticSegmentation,
+  RawImage,
+  env,
+} from '@huggingface/transformers'
 
 // Open-source client-side semantic segmentation (no API key, no backend, no paid service).
 env.allowLocalModels = false
@@ -70,26 +75,92 @@ const MIN_CEILING_COVERAGE_PERCENT = 1.2
 let segmenterPromise = null
 const analysisCache = new Map()
 
+/**
+ * Loads AutoImageProcessor + AutoModelForSemanticSegmentation directly for
+ * Xenova/segformer-b0-finetuned-ade-512-512.
+ * Avoids pipeline('image-segmentation') probing tokenizer_config.json (which does
+ * not exist on pure vision SegFormer repositories and causes a 404).
+ * Returns a drop-in async function matching the existing segment output contract:
+ *   Array<{ label, score, mask: { width, height, data: Uint8Array, channels: 1 } }>
+ */
 async function getSegmenter(onProgress) {
   if (!segmenterPromise) {
-    segmenterPromise = pipeline('image-segmentation', SEGMENTATION_MODEL_ID, {
-      progress_callback: (info) => {
-        if (!onProgress || !info) return
-        if (info.status === 'progress' && typeof info.progress === 'number') {
-          onProgress({
-            stage: 'segmenting',
-            progress: Math.round(info.progress * 0.35),
-            message: `Loading high-precision AI model… ${Math.round(info.progress)}%`,
-          })
-        } else if (info.status === 'initiate' || info.status === 'download') {
-          onProgress({
-            stage: 'segmenting',
-            progress: 10,
-            message: 'Loading AI segmentation model (first run only)…',
+    segmenterPromise = (async () => {
+      onProgress?.({
+        stage: 'segmenting',
+        progress: 10,
+        message: 'Loading AI image processor…',
+      })
+      const processor = await AutoImageProcessor.from_pretrained(SEGMENTATION_MODEL_ID)
+
+      onProgress?.({
+        stage: 'segmenting',
+        progress: 18,
+        message: 'Loading AI segmentation model (first run only)…',
+      })
+      const model = await AutoModelForSemanticSegmentation.from_pretrained(
+        SEGMENTATION_MODEL_ID,
+        {
+          progress_callback: (info) => {
+            if (!onProgress || !info) return
+            if (info.status === 'progress' && typeof info.progress === 'number') {
+              onProgress({
+                stage: 'segmenting',
+                progress: 18 + Math.round(info.progress * 0.2),
+                message: `Loading high-precision AI model… ${Math.round(info.progress)}%`,
+              })
+            }
+          },
+        },
+      )
+
+      const id2label = model.config?.id2label || {}
+
+      return async function runSegmentation(inputUrl) {
+        const rawImage = await RawImage.fromURL(inputUrl)
+        const inputs = await processor(rawImage)
+        const outputs = await model(inputs)
+        const logits = outputs.logits // [1, numClasses, outH, outW]
+        const [, numClasses, outH, outW] = logits.dims
+        const logitData = logits.data
+        const planeSize = outH * outW
+
+        const classMasks = new Map()
+        for (let p = 0; p < planeSize; p++) {
+          let bestC = 0
+          let bestVal = -Infinity
+          for (let c = 0; c < numClasses; c++) {
+            const val = logitData[c * planeSize + p]
+            if (val > bestVal) {
+              bestVal = val
+              bestC = c
+            }
+          }
+          let arr = classMasks.get(bestC)
+          if (!arr) {
+            arr = new Uint8Array(planeSize)
+            classMasks.set(bestC, arr)
+          }
+          arr[p] = 255
+        }
+
+        const segments = []
+        for (const [classId, data] of classMasks.entries()) {
+          const label = id2label[classId] || String(classId)
+          segments.push({
+            label,
+            score: null,
+            mask: {
+              width: outW,
+              height: outH,
+              data,
+              channels: 1,
+            },
           })
         }
-      },
-    }).catch((err) => {
+        return segments
+      }
+    })().catch((err) => {
       segmenterPromise = null
       throw err
     })

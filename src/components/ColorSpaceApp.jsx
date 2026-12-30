@@ -1,15 +1,17 @@
+'use client'
+
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Header } from './components/Header'
-import { RoomSelector } from './components/RoomSelector'
-import { RoomPreview } from './components/RoomPreview'
-import { Room3DViewer } from './components/Room3DViewer'
-import { WallColorStudio } from './components/WallColorStudio'
-import { ColorPalette } from './components/ColorPalette'
-import { OutdoorMode } from './components/OutdoorMode'
-import { ROOMS } from './data/rooms'
-import { WALL_SLOTS } from './data/walls'
-import { DEFAULT_COLOR } from './data/palettes'
-import { analyzeRoomImage, clearAnalysisCacheForUrl } from './utils/segmentationService'
+import { Header } from './Header'
+import { RoomSelector } from './RoomSelector'
+import { RoomPreview } from './RoomPreview'
+import { Room3DViewer } from './Room3DViewer'
+import { WallColorStudio } from './WallColorStudio'
+import { ColorPalette } from './ColorPalette'
+import { OutdoorMode } from './OutdoorMode'
+import { ROOMS } from '../data/rooms'
+import { WALL_SLOTS } from '../data/walls'
+import { DEFAULT_COLOR } from '../data/palettes'
+import { analyzeRoomImage, clearAnalysisCacheForUrl } from '../utils/segmentationService'
 
 const EMPTY_WALL_COLORS = { front: null, left: null, right: null, back: null }
 const EMPTY_COLORS = { wallColor: null, ceilingColor: null, wallColors: EMPTY_WALL_COLORS }

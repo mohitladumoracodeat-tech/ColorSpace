@@ -1,3 +1,5 @@
+'use client'
+
 import { useRef, useState } from 'react'
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp']

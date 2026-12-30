@@ -1,3 +1,5 @@
+'use client'
+
 import { useEffect, useState } from 'react'
 import { COLOR_CATEGORIES, PAINT_COLORS } from '../data/palettes'
 import { isLightColor, isValidHex, normalizeHex } from '../utils/colorEngine'

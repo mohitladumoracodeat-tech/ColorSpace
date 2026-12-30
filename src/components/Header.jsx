@@ -1,3 +1,5 @@
+'use client'
+
 export function Header() {
   return (
     <header className="relative z-40 border-b border-border-warm bg-surface">

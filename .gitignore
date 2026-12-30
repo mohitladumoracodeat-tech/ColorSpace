@@ -2,6 +2,8 @@
 node_modules/
 
 # Production build
+.next/
+out/
 dist/
 
 # Environment variables & secrets (keep .env.example committed)

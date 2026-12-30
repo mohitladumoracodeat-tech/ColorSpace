@@ -1,3 +1,5 @@
+'use client'
+
 export function SurfaceSelector({
   status, // 'idle' | 'analyzing' | 'ready' | 'error'
   progressMessage,

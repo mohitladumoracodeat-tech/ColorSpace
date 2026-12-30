@@ -1,3 +1,5 @@
+'use client'
+
 import { useRef } from 'react'
 import { WALL_SLOTS, CEILING_SLOT } from '../data/walls'
 

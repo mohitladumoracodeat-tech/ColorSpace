@@ -10,8 +10,8 @@
   --color-charcoal: #2A2D2B;
   --color-charcoal-muted: #5C625E;
   --color-border-warm: #E5E0D7;
-  --font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
-  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-plus-jakarta-sans), "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  --font-sans: var(--font-inter), "Inter", system-ui, -apple-system, sans-serif;
 }
 
 @layer base {

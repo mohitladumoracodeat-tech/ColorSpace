@@ -1,3 +1,5 @@
+'use client'
+
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ColorPalette } from './ColorPalette'
 import { ControlsBar } from './ControlsBar'

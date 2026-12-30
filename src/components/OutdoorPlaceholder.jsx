@@ -1,3 +1,5 @@
+'use client'
+
 export function OutdoorPlaceholder({ onReturnIndoor }) {
   return (
     <section
