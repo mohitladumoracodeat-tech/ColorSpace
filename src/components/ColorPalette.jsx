@@ -187,7 +187,7 @@ export function ColorPalette({
           </div>
 
           {/* 3-Column Tightly Overlapping Stacked Swatch Deck */}
-          <div className="thin-scroll min-h-[240px] max-h-[380px] flex-1 overflow-y-auto px-1 pb-2 pt-3 lg:min-h-0 lg:max-h-none">
+          <div className="thin-scroll min-h-[240px] max-h-[380px] flex-1 overflow-y-auto px-1 pb-2 pt-4 lg:min-h-0 lg:max-h-none">
             <div className="grid grid-cols-3 gap-2">
               {columns.map((colSwatches, colIdx) => (
                 <div key={colIdx} className="flex flex-col pb-4">
@@ -206,12 +206,12 @@ export function ColorPalette({
                         aria-label={`${swatch.name} ${swatch.hex}`}
                         aria-pressed={isSelected}
                         title={`${swatch.name} (${swatch.hex})`}
-                        className={`relative h-[68px] w-full cursor-pointer rounded-xl border transition-transform duration-200 ease-out disabled:cursor-not-allowed disabled:opacity-65 ${
+                        className={`relative h-[68px] w-full cursor-pointer rounded-xl border opacity-100 transition-transform duration-200 ease-out disabled:cursor-not-allowed ${
                           rowIdx > 0 ? '-mt-7' : ''
                         } ${
                           isSelected
-                            ? '-translate-y-2 border-2 border-charcoal shadow-md ring-2 ring-white'
-                            : 'border-black/15 shadow-[0_-1px_3px_rgba(0,0,0,0.08)] hover:-translate-y-1'
+                            ? '-translate-y-3 border-2 border-charcoal shadow-lg ring-2 ring-white'
+                            : 'border-black/20 shadow-[0_-2px_5px_rgba(0,0,0,0.12)] hover:-translate-y-3 hover:shadow-md'
                         }`}
                         style={{
                           backgroundColor: swatch.hex,

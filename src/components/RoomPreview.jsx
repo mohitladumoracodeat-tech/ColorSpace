@@ -4,7 +4,6 @@ import {
   renderTemporaryRedMaskOverlay,
 } from '../utils/colorEngine'
 import { ControlsBar } from './ControlsBar'
-import { SurfaceUploadCard } from './SurfaceUploadCard'
 
 const GRID_SIZES = [5, 7, 10, 12, 15, 20]
 
@@ -92,15 +91,6 @@ export function RoomPreview({
   onUndo,
   onRedo,
   onReset,
-  // Single upload slot integrated inside Normal Mode Main Image Card
-  selectedSurfaceId = 'front',
-  selectedSurfaceLabel = 'Front Wall',
-  selectedSurfaceImage = null,
-  selectedSurfaceMaterialMode = 'color',
-  selectedSurfaceUnavailableNote = null,
-  onUploadSurfaceImage,
-  onRemoveSurfaceImage,
-  onChangeMaterialMode,
 }) {
   const containerRef = useRef(null)
   const canvasRef = useRef(null)
@@ -1331,20 +1321,6 @@ export function RoomPreview({
         onToggleComparison={() => setShowComparison((prev) => !prev)}
         onDownload={handleDownload}
       />
-
-      {/* Normal Mode: EXACTLY ONE upload card inside Main Image Card for the selected surface */}
-      <div className="border-t border-border-warm bg-surface px-4 py-3 sm:px-5">
-        <SurfaceUploadCard
-          surfaceId={selectedSurfaceId}
-          label={selectedSurfaceLabel}
-          imageInfo={selectedSurfaceImage}
-          materialMode={selectedSurfaceMaterialMode}
-          unavailableNote={selectedSurfaceUnavailableNote}
-          onChangeMode={onChangeMaterialMode}
-          onUpload={onUploadSurfaceImage}
-          onRemove={onRemoveSurfaceImage}
-        />
-      </div>
     </div>
   )
 }

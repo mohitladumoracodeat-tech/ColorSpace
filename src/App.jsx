@@ -5,6 +5,7 @@ import { RoomPreview } from './components/RoomPreview'
 import { Room3DViewer } from './components/Room3DViewer'
 import { WallColorStudio } from './components/WallColorStudio'
 import { ColorPalette } from './components/ColorPalette'
+import { OutdoorMode } from './components/OutdoorMode'
 import { ROOMS } from './data/rooms'
 import { WALL_SLOTS } from './data/walls'
 import { DEFAULT_COLOR } from './data/palettes'
@@ -62,19 +63,37 @@ export default function App() {
     }
   }, [])
 
-  const handleUploadSurfaceImage = useCallback((surfaceId, file) => {
-    const objectUrl = URL.createObjectURL(file)
-    setSurfaceImages((prev) => {
-      const oldUrl = prev[surfaceId]?.url
-      if (oldUrl) URL.revokeObjectURL(oldUrl)
-      return {
-        ...prev,
-        [surfaceId]: { url: objectUrl, name: file.name },
+  const handleUploadSurfaceImage = useCallback(
+    (surfaceId, file) => {
+      const objectUrl = URL.createObjectURL(file)
+      setSurfaceImages((prev) => {
+        const oldUrl = prev[surfaceId]?.url
+        if (oldUrl) URL.revokeObjectURL(oldUrl)
+        return {
+          ...prev,
+          [surfaceId]: { url: objectUrl, name: file.name },
+        }
+      })
+      // Explicitly switch this surface to Image Texture Mode while preserving its paint color
+      setSurfaceMaterialMode((prev) => ({ ...prev, [surfaceId]: 'image' }))
+
+      // In Normal Mode, uploading on the active "Wall" card also displays the image
+      // directly in the Main Image Card (RoomPreview) using its own object URL.
+      if (viewMode === 'normal') {
+        const roomUrl = URL.createObjectURL(file)
+        const cleanName = file.name.replace(/\.[^.]+$/, '').slice(0, 28) || 'Uploaded Room'
+        const newRoom = {
+          id: `uploaded-${Date.now()}`,
+          name: cleanName,
+          subtitle: 'Custom photo',
+          src: roomUrl,
+        }
+        setUploadedRoom(newRoom)
+        setActiveRoom(newRoom)
       }
-    })
-    // Explicitly switch this surface to Image Texture Mode while preserving its paint color
-    setSurfaceMaterialMode((prev) => ({ ...prev, [surfaceId]: 'image' }))
-  }, [])
+    },
+    [viewMode],
+  )
 
   const handleRemoveSurfaceImage = useCallback((surfaceId) => {
     setSurfaceImages((prev) => {
@@ -835,6 +854,8 @@ export default function App() {
           </div>
         </section>
 
+        {/* INDOOR WORKSPACE (Normal & 3D Mode) — kept mounted via hidden so state is 100% preserved */}
+        <div className={viewMode === 'outdoor' ? 'hidden' : 'flex flex-col gap-6'}>
         {/* Compact Combined Smart Surfaces & Wall Color Studio card */}
         <WallColorStudio
           viewMode={viewMode}
@@ -854,6 +875,8 @@ export default function App() {
           surfaceImages={surfaceImages}
           surfaceMaterialMode={surfaceMaterialMode}
           onChangeMaterialMode={handleSetSurfaceMaterialMode}
+          onUploadSurfaceImage={handleUploadSurfaceImage}
+          onRemoveSurfaceImage={handleRemoveSurfaceImage}
           detectedWalls={detectedWalls}
           detectedWallIds={detectedWallIds}
           hasCeilingMask={Boolean(ceilingMask)}
@@ -901,21 +924,25 @@ export default function App() {
                 </button>
                 <button
                   type="button"
-                  disabled
-                  aria-disabled="true"
-                  title="Outdoor Mode is planned for a future update"
-                  className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold text-charcoal-muted/65"
+                  role="tab"
+                  aria-selected={viewMode === 'outdoor'}
+                  onClick={() => setViewMode('outdoor')}
+                  className={`cursor-pointer rounded-lg px-4 py-1.5 text-xs font-semibold transition ${
+                    viewMode === 'outdoor'
+                      ? 'bg-charcoal text-white shadow-xs'
+                      : 'text-charcoal-muted hover:text-charcoal'
+                  }`}
                 >
-                  Outdoor Soon
+                  Outdoor
                 </button>
               </div>
 
               <span className="text-xs text-charcoal-muted">
                 {viewMode === '3d'
-                  ? '5 texture slots synced to 3D meshes'
+                  ? 'Textures & colors synced to 3D meshes'
                   : focusedWallObj && applicationMode !== 'all'
                     ? `Editing: ${focusedWallObj.label}`
-                    : '1 active upload slot · synced with 3D Mode'}
+                    : 'Colors & images synced with 3D Mode'}
               </span>
             </div>
 
@@ -934,9 +961,6 @@ export default function App() {
                     handleSelectStudioWall(id)
                   }
                 }}
-                onUploadSurfaceImage={handleUploadSurfaceImage}
-                onRemoveSurfaceImage={handleRemoveSurfaceImage}
-                onChangeMaterialMode={handleSetSurfaceMaterialMode}
               />
             ) : (
               <RoomPreview
@@ -989,27 +1013,6 @@ export default function App() {
                 onUndo={handleUndoColor}
                 onRedo={handleRedoColor}
                 onReset={handleResetColors}
-                selectedSurfaceId={selectedStudioSurfaceId}
-                selectedSurfaceLabel={
-                  selectedStudioSurfaceId === 'ceiling'
-                    ? 'Ceiling'
-                    : WALL_SLOTS.find((w) => w.id === selectedStudioSurfaceId)?.label || 'Wall 1 – Front Wall'
-                }
-                selectedSurfaceImage={surfaceImages[selectedStudioSurfaceId] || null}
-                selectedSurfaceMaterialMode={
-                  surfaceMaterialMode[selectedStudioSurfaceId] ||
-                  (surfaceImages[selectedStudioSurfaceId]?.url ? 'image' : 'color')
-                }
-                selectedSurfaceUnavailableNote={
-                  analysisStatus === 'ready' &&
-                  selectedStudioSurfaceId !== 'ceiling' &&
-                  !detectedWallIds.includes(selectedStudioSurfaceId)
-                    ? 'Not detected in photo (saved for 3D)'
-                    : null
-                }
-                onUploadSurfaceImage={handleUploadSurfaceImage}
-                onRemoveSurfaceImage={handleRemoveSurfaceImage}
-                onChangeMaterialMode={handleSetSurfaceMaterialMode}
               />
             )}
           </div>
@@ -1041,6 +1044,53 @@ export default function App() {
           uploadedRoom={uploadedRoom}
           fileInputRef={fileInputRef}
         />
+        </div>
+
+        {/* OUTDOOR WORKSPACE (Dedicated 2D Exterior Visualizer — completely independent state) */}
+        <div className={viewMode === 'outdoor' ? 'block' : 'hidden'}>
+          <OutdoorMode
+            modeSwitcher={
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div
+                  className="inline-flex rounded-xl border border-border-warm bg-surface p-1 shadow-xs"
+                  role="tablist"
+                  aria-label="Workspace view mode"
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={false}
+                    onClick={() => setViewMode('normal')}
+                    className="cursor-pointer rounded-lg px-4 py-1.5 text-xs font-semibold text-charcoal-muted transition hover:text-charcoal"
+                  >
+                    Normal
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={false}
+                    onClick={() => setViewMode('3d')}
+                    className="cursor-pointer rounded-lg px-4 py-1.5 text-xs font-semibold text-charcoal-muted transition hover:text-charcoal"
+                  >
+                    3D Mode
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={true}
+                    onClick={() => setViewMode('outdoor')}
+                    className="cursor-pointer rounded-lg bg-charcoal px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition"
+                  >
+                    Outdoor
+                  </button>
+                </div>
+                <span className="text-xs text-charcoal-muted">
+                  Independent 2D exterior mode · Indoor state preserved
+                </span>
+              </div>
+            }
+          />
+        </div>
 
         <footer className="pb-4 text-center text-xs text-charcoal-muted">
           ColorSpace Paint Color Visualizer · Single-page interactive client demo · AI masking + Manual Pending Mask Editor.

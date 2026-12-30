@@ -202,7 +202,7 @@ function measureReferenceLuminance(macroLum, alpha) {
  * protected object pixel masks. Shown ONLY during AI analysis.
  */
 export function renderTemporaryRedMaskOverlay(canvas, img, protectedMask, maskWidth, maskHeight) {
-  if (!canvas || !img) return
+  if (!canvas || typeof canvas.getContext !== 'function' || !img) return
 
   const maxWidth = 1600
   const scale = img.naturalWidth > maxWidth ? maxWidth / img.naturalWidth : 1

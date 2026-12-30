@@ -14,7 +14,7 @@ export default defineConfig(({ mode }) => {
       tailwindcss(),
       geminiAnalyzePlugin({
         apiKey: serverEnv.GEMINI_API_KEY || process.env.GEMINI_API_KEY,
-        model: serverEnv.GEMINI_MODEL || process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+        model: serverEnv.GEMINI_MODEL || process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
       }),
     ],
   }

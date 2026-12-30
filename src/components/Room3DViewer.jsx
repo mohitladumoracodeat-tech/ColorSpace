@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { WALL_SLOTS, CEILING_SLOT } from '../data/walls'
-import { SurfaceUploadCard } from './SurfaceUploadCard'
 
 const DEFAULT_WALL_HEX = '#EDEAE2'
 const DEFAULT_CEIL_HEX = '#F7F5F0'
@@ -59,9 +58,6 @@ export function Room3DViewer({
   detectedWallIds = [],
   selectedSurfaceId = 'front',
   onSelectSurface,
-  onUploadSurfaceImage,
-  onRemoveSurfaceImage,
-  onChangeMaterialMode,
 }) {
   const mountRef = useRef(null)
   const meshesRef = useRef({})
@@ -541,39 +537,6 @@ export function Room3DViewer({
             )}
             Ceiling
           </button>
-        </div>
-      </div>
-
-      {/* 3D Mode: EXACTLY FIVE upload cards inside Main Image Card (4 walls + ceiling) */}
-      <div className="border-t border-border-warm bg-surface px-4 py-3 sm:px-5">
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-charcoal-muted">
-            Surface Texture Images (5 Slots)
-          </span>
-          <span className="text-[11px] text-charcoal-muted">
-            Mapped directly to each 3D mesh
-          </span>
-        </div>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
-          {[...WALL_SLOTS, CEILING_SLOT].map((slot) => {
-            const imgInfo = surfaceImages[slot.id] || null
-            const matMode = surfaceMaterialMode[slot.id] || (imgInfo?.url ? 'image' : 'color')
-            return (
-              <SurfaceUploadCard
-                key={slot.id}
-                surfaceId={slot.id}
-                label={slot.name}
-                imageInfo={imgInfo}
-                materialMode={matMode}
-                isSelected={selectedSurfaceId === slot.id}
-                onSelectSurface={onSelectSurface}
-                onChangeMode={onChangeMaterialMode}
-                onUpload={onUploadSurfaceImage}
-                onRemove={onRemoveSurfaceImage}
-                compact
-              />
-            )
-          })}
         </div>
       </div>
     </div>

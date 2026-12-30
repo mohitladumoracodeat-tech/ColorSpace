@@ -1,4 +1,128 @@
+import { useRef } from 'react'
 import { WALL_SLOTS, CEILING_SLOT } from '../data/walls'
+
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp']
+
+function InlineImageUpload({
+  surfaceId,
+  label,
+  imageInfo = null,
+  materialMode = 'color',
+  onChangeMode,
+  onUpload,
+  onRemove,
+}) {
+  const inputRef = useRef(null)
+
+  const handleFile = (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) return
+    onUpload?.(surfaceId, file)
+  }
+
+  return (
+    <div className="mt-2 border-t border-border-warm/70 pt-2">
+      <input
+        ref={inputRef}
+        type="file"
+        accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+        onChange={handleFile}
+        className="hidden"
+        aria-label={`Upload texture image for ${label}`}
+      />
+
+      {imageInfo?.url ? (
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center gap-1.5">
+            <img
+              src={imageInfo.url}
+              alt={`${label} texture`}
+              className="h-7 w-7 shrink-0 rounded-md border border-black/15 object-cover"
+            />
+            <div className="flex min-w-0 flex-1 items-center justify-end gap-1">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  inputRef.current?.click()
+                }}
+                className="cursor-pointer rounded border border-border-warm bg-surface px-1.5 py-0.5 text-[9px] font-semibold text-charcoal hover:border-sage"
+              >
+                Replace
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onRemove?.(surfaceId)
+                }}
+                className="cursor-pointer rounded border border-border-warm bg-surface px-1.5 py-0.5 text-[9px] font-semibold text-charcoal-muted hover:text-red-600"
+              >
+                Remove
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-1 rounded-lg bg-ivory p-0.5">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                onChangeMode?.(surfaceId, 'color')
+              }}
+              className={`cursor-pointer rounded-md py-0.5 text-[9px] font-semibold transition ${
+                materialMode === 'color'
+                  ? 'bg-charcoal text-white'
+                  : 'text-charcoal-muted hover:text-charcoal'
+              }`}
+            >
+              Color
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                onChangeMode?.(surfaceId, 'image')
+              }}
+              className={`cursor-pointer rounded-md py-0.5 text-[9px] font-semibold transition ${
+                materialMode === 'image'
+                  ? 'bg-sage text-white'
+                  : 'text-charcoal-muted hover:text-charcoal'
+              }`}
+            >
+              Image
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation()
+            inputRef.current?.click()
+          }}
+          className="inline-flex w-full cursor-pointer items-center justify-center gap-1 rounded-lg border border-dashed border-border-warm bg-surface px-2 py-1 text-[10px] font-semibold text-charcoal-muted transition hover:border-sage hover:text-sage-dark"
+        >
+          <svg
+            className="h-3 w-3"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            aria-hidden="true"
+          >
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="17 8 12 3 7 8" />
+            <line x1="12" y1="3" x2="12" y2="15" />
+          </svg>
+          Upload
+        </button>
+      )}
+    </div>
+  )
+}
 
 export function WallColorStudio({
   viewMode = 'normal', // 'normal' | '3d'
@@ -12,7 +136,7 @@ export function WallColorStudio({
   onRunAIGenerate,
   onToggleSurface,
   onClearSelection,
-  // Wall Color Studio controls
+  // Wall Color Studio controls (color details + image upload combined in each card)
   applicationMode, // 'individual' | 'all' | 'mixed'
   onChangeApplicationMode,
   wallColors = {},
@@ -20,6 +144,8 @@ export function WallColorStudio({
   surfaceImages = {},
   surfaceMaterialMode = {},
   onChangeMaterialMode,
+  onUploadSurfaceImage,
+  onRemoveSurfaceImage,
   detectedWalls = [],
   detectedWallIds = [],
   hasCeilingMask = false,
@@ -62,7 +188,7 @@ export function WallColorStudio({
           </div>
         </div>
 
-        {/* Inline compact mask status when analyzing / error / ready */}
+        {/* Inline compact mask status when analyzing / error */}
         <div className="flex flex-wrap items-center gap-2">
           {analysisStatus === 'analyzing' && (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-sage-soft px-2.5 py-1 text-[11px] font-semibold text-sage-dark">
@@ -118,7 +244,7 @@ export function WallColorStudio({
       {/* Compact Surface Mask Checkboxes (only when AI analysis is ready) */}
       {analysisStatus === 'ready' && surfaces.length > 0 && (
         <div className="mb-2.5 flex flex-wrap items-center gap-1.5 text-[11px]">
-          <span className="mr-1 font-semibold uppercase tracking-wide text-charcoal-muted text-[10px]">
+          <span className="mr-1 text-[10px] font-semibold uppercase tracking-wide text-charcoal-muted">
             Masks:
           </span>
           {surfaces.map((surface) => {
@@ -157,77 +283,72 @@ export function WallColorStudio({
         </div>
       )}
 
-      {/* Compact Unified 5-Surface Selection Row (no duplicate upload controls) */}
+      {/* Unified 5-Surface Cards:
+          - Normal Mode: ONLY the first card ("Wall") is active & clickable; the other 4 are blurred & disabled.
+          - 3D Mode: ALL 5 cards (Front Wall, Left Wall, Right Wall, Back Wall, Ceiling) are active & clickable. */}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-        {WALL_SLOTS.map((slot) => {
-          const isSelected = selectedSurfaceId === slot.id
+        {WALL_SLOTS.map((slot, idx) => {
+          const isLockedInNormal = !is3D && idx > 0
+          const isSelected = is3D ? selectedSurfaceId === slot.id : idx === 0
+          const cardTitle = !is3D && idx === 0 ? 'Wall' : slot.name
           const color = wallColors[slot.id] || null
           const detectedObj = detectedWalls.find((w) => (w.slotId || w.id) === slot.id) || null
           const detected = Boolean(detectedObj) || detectedWallIds.includes(slot.id)
-          const hasImage = Boolean(surfaceImages[slot.id]?.url)
-          const matMode = surfaceMaterialMode[slot.id] || (hasImage ? 'image' : 'color')
+          const imageInfo = surfaceImages[slot.id] || null
+          const matMode = surfaceMaterialMode[slot.id] || (imageInfo?.url ? 'image' : 'color')
           return (
             <div
               key={slot.id}
-              onClick={() => onSelectWall?.(slot.id)}
+              aria-disabled={isLockedInNormal}
+              onClick={() => {
+                if (isLockedInNormal) return
+                onSelectWall?.(slot.id)
+              }}
               role="button"
-              tabIndex={0}
+              tabIndex={isLockedInNormal ? -1 : 0}
               onKeyDown={(e) => {
+                if (isLockedInNormal) return
                 if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault()
                   onSelectWall?.(slot.id)
                 }
               }}
-              className={`flex cursor-pointer flex-col justify-between rounded-xl border px-2.5 py-2 text-left transition ${
-                isSelected
-                  ? 'border-sage bg-sage-soft/50 ring-1 ring-sage/35'
-                  : 'border-border-warm bg-ivory/40 hover:border-sage/50 hover:bg-surface'
+              className={`flex flex-col justify-between rounded-xl border px-2.5 py-2.5 text-left transition ${
+                isLockedInNormal
+                  ? 'pointer-events-none select-none border-border-warm bg-ivory/30 opacity-40 blur-[1.5px]'
+                  : isSelected
+                    ? 'cursor-pointer border-sage bg-sage-soft/50 ring-1 ring-sage/35'
+                    : 'cursor-pointer border-border-warm bg-ivory/40 hover:border-sage/50 hover:bg-surface'
               }`}
             >
-              <div className="flex items-center justify-between gap-1">
-                <span className="truncate text-[11px] font-bold text-charcoal">{slot.name}</span>
-                <div className="flex shrink-0 items-center gap-1">
-                  {detected && (
-                    <span className="rounded-full bg-sage-soft px-1.5 py-0.5 text-[9px] font-semibold text-sage-dark">
-                      {detectedObj ? `${detectedObj.coveragePercent}%` : 'AI'}
+              <div>
+                <div className="flex items-center justify-between gap-1">
+                  <span className="truncate text-[11px] font-bold text-charcoal">{cardTitle}</span>
+                  <div className="flex shrink-0 items-center gap-1">
+                    {detected && (
+                      <span className="rounded-full bg-sage-soft px-1.5 py-0.5 text-[9px] font-semibold text-sage-dark">
+                        {detectedObj ? `${detectedObj.coveragePercent}%` : 'AI'}
+                      </span>
+                    )}
+                    {isSelected && (
+                      <span className="h-2 w-2 rounded-full bg-charcoal" title="Active" />
+                    )}
+                  </div>
+                </div>
+
+                {/* Color Details */}
+                <div className="mt-1.5 flex items-center justify-between gap-1.5">
+                  <div className="flex min-w-0 items-center gap-1.5">
+                    <span
+                      className="h-5 w-5 shrink-0 rounded-md border border-black/15 shadow-inner"
+                      style={{ backgroundColor: color?.hex || '#EDEAE2' }}
+                    />
+                    <span className="truncate font-mono text-[10px] uppercase text-charcoal-muted">
+                      {color?.hex || 'Original'}
                     </span>
-                  )}
-                  {isSelected && (
-                    <span className="h-2 w-2 rounded-full bg-charcoal" title="Active" />
-                  )}
-                </div>
-              </div>
+                  </div>
 
-              <div className="mt-1.5 flex items-center justify-between gap-1.5">
-                <div className="flex min-w-0 items-center gap-1.5">
-                  <span
-                    className="h-5 w-5 shrink-0 rounded-md border border-black/15 shadow-inner"
-                    style={{ backgroundColor: color?.hex || '#EDEAE2' }}
-                  />
-                  <span className="truncate font-mono text-[10px] uppercase text-charcoal-muted">
-                    {color?.hex || 'Original'}
-                  </span>
-                </div>
-
-                <div className="flex shrink-0 items-center gap-1">
-                  {hasImage && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        onChangeMaterialMode?.(slot.id, matMode === 'image' ? 'color' : 'image')
-                      }}
-                      title="Toggle Color / Image material mode"
-                      className={`cursor-pointer rounded px-1.5 py-0.5 text-[9px] font-semibold transition ${
-                        matMode === 'image'
-                          ? 'bg-sage text-white'
-                          : 'bg-charcoal text-white'
-                      }`}
-                    >
-                      {matMode === 'image' ? 'Img' : 'Clr'}
-                    </button>
-                  )}
-                  {detected && !is3D && (
+                  {detected && !is3D && !isLockedInNormal && (
                     <button
                       type="button"
                       onClick={(e) => {
@@ -241,43 +362,62 @@ export function WallColorStudio({
                   )}
                 </div>
               </div>
+
+              {/* Combined Image Upload / Replace / Remove + Color|Image toggle */}
+              <InlineImageUpload
+                surfaceId={slot.id}
+                label={cardTitle}
+                imageInfo={imageInfo}
+                materialMode={matMode}
+                onChangeMode={onChangeMaterialMode}
+                onUpload={onUploadSurfaceImage}
+                onRemove={onRemoveSurfaceImage}
+              />
             </div>
           )
         })}
 
-        {/* Independent Ceiling Card */}
+        {/* Independent Ceiling Card (blurred & disabled in Normal Mode; active in 3D Mode) */}
         <div
-          onClick={() => onSelectCeiling?.()}
+          aria-disabled={!is3D}
+          onClick={() => {
+            if (!is3D) return
+            onSelectCeiling?.()
+          }}
           role="button"
-          tabIndex={0}
+          tabIndex={!is3D ? -1 : 0}
           onKeyDown={(e) => {
+            if (!is3D) return
             if (e.key === 'Enter' || e.key === ' ') {
               e.preventDefault()
               onSelectCeiling?.()
             }
           }}
-          className={`flex cursor-pointer flex-col justify-between rounded-xl border px-2.5 py-2 text-left transition ${
-            selectedSurfaceId === CEILING_SLOT.id
-              ? 'border-sage bg-sage-soft/50 ring-1 ring-sage/35'
-              : 'border-border-warm bg-ivory/40 hover:border-sage/50 hover:bg-surface'
+          className={`flex flex-col justify-between rounded-xl border px-2.5 py-2.5 text-left transition ${
+            !is3D
+              ? 'pointer-events-none select-none border-border-warm bg-ivory/30 opacity-40 blur-[1.5px]'
+              : selectedSurfaceId === CEILING_SLOT.id
+                ? 'cursor-pointer border-sage bg-sage-soft/50 ring-1 ring-sage/35'
+                : 'cursor-pointer border-border-warm bg-ivory/40 hover:border-sage/50 hover:bg-surface'
           }`}
         >
-          <div className="flex items-center justify-between gap-1">
-            <span className="truncate text-[11px] font-bold text-charcoal">{CEILING_SLOT.name}</span>
-            <div className="flex shrink-0 items-center gap-1">
-              {hasCeilingMask && (
-                <span className="rounded-full bg-sage-soft px-1.5 py-0.5 text-[9px] font-semibold text-sage-dark">
-                  AI
-                </span>
-              )}
-              {selectedSurfaceId === CEILING_SLOT.id && (
-                <span className="h-2 w-2 rounded-full bg-charcoal" title="Active" />
-              )}
+          <div>
+            <div className="flex items-center justify-between gap-1">
+              <span className="truncate text-[11px] font-bold text-charcoal">{CEILING_SLOT.name}</span>
+              <div className="flex shrink-0 items-center gap-1">
+                {hasCeilingMask && (
+                  <span className="rounded-full bg-sage-soft px-1.5 py-0.5 text-[9px] font-semibold text-sage-dark">
+                    AI
+                  </span>
+                )}
+                {selectedSurfaceId === CEILING_SLOT.id && (
+                  <span className="h-2 w-2 rounded-full bg-charcoal" title="Active" />
+                )}
+              </div>
             </div>
-          </div>
 
-          <div className="mt-1.5 flex items-center justify-between gap-1.5">
-            <div className="flex min-w-0 items-center gap-1.5">
+            {/* Color Details */}
+            <div className="mt-1.5 flex min-w-0 items-center gap-1.5">
               <span
                 className="h-5 w-5 shrink-0 rounded-md border border-black/15 shadow-inner"
                 style={{ backgroundColor: ceilingColor?.hex || '#F7F5F0' }}
@@ -286,26 +426,21 @@ export function WallColorStudio({
                 {ceilingColor?.hex || 'Original'}
               </span>
             </div>
-
-            {Boolean(surfaceImages[CEILING_SLOT.id]?.url) && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  const current = surfaceMaterialMode[CEILING_SLOT.id] || 'image'
-                  onChangeMaterialMode?.(CEILING_SLOT.id, current === 'image' ? 'color' : 'image')
-                }}
-                title="Toggle Color / Image material mode"
-                className={`cursor-pointer rounded px-1.5 py-0.5 text-[9px] font-semibold transition ${
-                  (surfaceMaterialMode[CEILING_SLOT.id] || 'image') === 'image'
-                    ? 'bg-sage text-white'
-                    : 'bg-charcoal text-white'
-                }`}
-              >
-                {(surfaceMaterialMode[CEILING_SLOT.id] || 'image') === 'image' ? 'Img' : 'Clr'}
-              </button>
-            )}
           </div>
+
+          {/* Combined Image Upload / Replace / Remove + Color|Image toggle */}
+          <InlineImageUpload
+            surfaceId={CEILING_SLOT.id}
+            label={CEILING_SLOT.name}
+            imageInfo={surfaceImages[CEILING_SLOT.id] || null}
+            materialMode={
+              surfaceMaterialMode[CEILING_SLOT.id] ||
+              (surfaceImages[CEILING_SLOT.id]?.url ? 'image' : 'color')
+            }
+            onChangeMode={onChangeMaterialMode}
+            onUpload={onUploadSurfaceImage}
+            onRemove={onRemoveSurfaceImage}
+          />
         </div>
       </div>
     </section>
