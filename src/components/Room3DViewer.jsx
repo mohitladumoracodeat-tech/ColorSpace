@@ -119,6 +119,11 @@ export function Room3DViewer({
     controls.maxDistance = 14
     controls.maxPolarAngle = Math.PI * 0.72
     controls.minPolarAngle = Math.PI * 0.12
+    // Explicit tablet gestures: 1-finger rotates, 2-finger pinches to zoom & pans
+    controls.touches = {
+      ONE: THREE.TOUCH.ROTATE,
+      TWO: THREE.TOUCH.DOLLY_PAN,
+    }
     controls.target.copy(DEFAULT_TARGET)
 
     // Keep navigation generous yet bounded so the user can never lose the room
@@ -268,6 +273,8 @@ export function Room3DViewer({
     // Raycaster for clicking/hovering individual 3D walls & ceiling
     const raycaster = new THREE.Raycaster()
     const pointer = new THREE.Vector2()
+    const activePointers = new Set()
+    let multiTouchUsed = false
     let downPos = { x: 0, y: 0 }
 
     const getHitId = (e) => {
@@ -280,25 +287,43 @@ export function Room3DViewer({
     }
 
     const onPointerMove = (e) => {
+      if (activePointers.size > 1) return
       const id = getHitId(e)
       setHoveredId(id)
       renderer.domElement.style.cursor = id ? 'pointer' : 'grab'
     }
 
     const onPointerDown = (e) => {
+      activePointers.add(e.pointerId)
+      if (activePointers.size > 1) {
+        multiTouchUsed = true
+        return
+      }
+      multiTouchUsed = false
       downPos = { x: e.clientX, y: e.clientY }
     }
 
     const onPointerUp = (e) => {
+      activePointers.delete(e.pointerId)
+      if (multiTouchUsed) {
+        if (activePointers.size === 0) multiTouchUsed = false
+        return
+      }
       const moved = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y)
       if (moved > 6) return
       const id = getHitId(e)
       if (id) onSelectSurface?.(id)
     }
 
+    const onPointerCancel = (e) => {
+      activePointers.delete(e.pointerId)
+      if (activePointers.size === 0) multiTouchUsed = false
+    }
+
     renderer.domElement.addEventListener('pointermove', onPointerMove)
     renderer.domElement.addEventListener('pointerdown', onPointerDown)
     renderer.domElement.addEventListener('pointerup', onPointerUp)
+    renderer.domElement.addEventListener('pointercancel', onPointerCancel)
 
     const onResize = () => {
       const w = container.clientWidth || 720
@@ -324,6 +349,7 @@ export function Room3DViewer({
       renderer.domElement.removeEventListener('pointermove', onPointerMove)
       renderer.domElement.removeEventListener('pointerdown', onPointerDown)
       renderer.domElement.removeEventListener('pointerup', onPointerUp)
+      renderer.domElement.removeEventListener('pointercancel', onPointerCancel)
       controls.dispose()
       // Dispose any uploaded wall/ceiling textures
       for (const entry of Object.values(loadedTexturesRef.current)) {
@@ -479,23 +505,23 @@ export function Room3DViewer({
         </div>
       </div>
 
-      {/* Three.js Spacious Bounded Spatial Workspace */}
-      <div className="relative aspect-[4/3] min-h-[420px] w-full bg-[#ECE8DF] sm:aspect-[16/11] lg:min-h-[540px]">
-        <div ref={mountRef} className="h-full w-full" />
+      {/* Three.js Spacious Bounded Spatial Workspace (touch-none prevents page scroll during orbit/zoom) */}
+      <div className="relative aspect-[4/3] min-h-[360px] w-full touch-none bg-[#ECE8DF] sm:min-h-[440px] lg:aspect-[16/11] lg:min-h-[480px] xl:min-h-[540px]">
+        <div ref={mountRef} className="h-full w-full touch-none" />
 
         {/* Technical status pill */}
         <span className="pointer-events-none absolute left-3 top-3 rounded-full bg-charcoal/70 px-2.5 py-1 text-[10px] font-medium text-white backdrop-blur-xs">
           Spatial 3D Preview · {hasActiveImage ? 'Custom image texture applied' : isDetectedInPhoto ? 'Linked to detected surface' : 'Estimated wall proportion'}
         </span>
 
-        {/* Quick 3D surface pills */}
-        <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 flex-wrap justify-center gap-1 rounded-full border border-white/60 bg-white/85 p-1 shadow-sm backdrop-blur-sm">
+        {/* Quick 3D surface pills (touch-friendly height on tablets) */}
+        <div className="absolute bottom-3 left-1/2 flex max-w-[calc(100%-24px)] -translate-x-1/2 flex-wrap justify-center gap-1 rounded-2xl border border-white/60 bg-white/90 p-1.5 shadow-sm backdrop-blur-sm">
           {WALL_SLOTS.map((slot) => (
             <button
               key={slot.id}
               type="button"
               onClick={() => onSelectSurface?.(slot.id)}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold transition ${
+              className={`inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1 text-[11px] font-semibold transition ${
                 selectedSurfaceId === slot.id
                   ? 'bg-charcoal text-white'
                   : 'text-charcoal hover:bg-ivory'
@@ -519,7 +545,7 @@ export function Room3DViewer({
           <button
             type="button"
             onClick={() => onSelectSurface?.('ceiling')}
-            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold transition ${
+            className={`inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1 text-[11px] font-semibold transition ${
               selectedSurfaceId === 'ceiling'
                 ? 'bg-charcoal text-white'
                 : 'text-charcoal hover:bg-ivory'

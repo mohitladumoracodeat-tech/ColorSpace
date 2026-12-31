@@ -812,9 +812,9 @@ export default function App() {
     <div id="top" className="min-h-screen bg-ivory text-charcoal">
       <Header />
 
-      <main className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-        {/* Welcome / Hero Section */}
-        <section className="relative overflow-hidden rounded-3xl border border-border-warm bg-surface px-6 py-8 shadow-sm sm:px-10 sm:py-10">
+      <main className="mx-auto flex max-w-7xl flex-col gap-4 px-3.5 py-4 sm:gap-5 sm:px-5 sm:py-5 lg:px-6">
+        {/* Welcome / Hero Section (compact on tablets so workspace stays high above the fold) */}
+        <section className="relative overflow-hidden rounded-3xl border border-border-warm bg-surface px-5 py-5 shadow-sm sm:px-7 sm:py-6 lg:px-8 lg:py-7">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-sage-soft/80 blur-3xl"
@@ -889,7 +889,7 @@ export default function App() {
         />
 
         {/* Main Workspace: Mode Switch + Main Image Card (Left) & Matched-Height Paint Color Library (Right) */}
-        <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-[1fr_360px]">
+        <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_360px] xl:gap-6">
           <div className="flex min-w-0 flex-col gap-2.5">
             {/* Mode Buttons immediately ABOVE the Main Image Card */}
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -903,7 +903,7 @@ export default function App() {
                   role="tab"
                   aria-selected={viewMode === 'normal'}
                   onClick={() => setViewMode('normal')}
-                  className={`cursor-pointer rounded-lg px-4 py-1.5 text-xs font-semibold transition ${
+                  className={`min-h-[42px] cursor-pointer rounded-lg px-4 py-1.5 text-xs font-semibold transition ${
                     viewMode === 'normal'
                       ? 'bg-charcoal text-white shadow-xs'
                       : 'text-charcoal-muted hover:text-charcoal'
@@ -916,7 +916,7 @@ export default function App() {
                   role="tab"
                   aria-selected={viewMode === '3d'}
                   onClick={() => setViewMode('3d')}
-                  className={`cursor-pointer rounded-lg px-4 py-1.5 text-xs font-semibold transition ${
+                  className={`min-h-[42px] cursor-pointer rounded-lg px-4 py-1.5 text-xs font-semibold transition ${
                     viewMode === '3d'
                       ? 'bg-charcoal text-white shadow-xs'
                       : 'text-charcoal-muted hover:text-charcoal'
@@ -929,7 +929,7 @@ export default function App() {
                   role="tab"
                   aria-selected={viewMode === 'outdoor'}
                   onClick={() => setViewMode('outdoor')}
-                  className={`cursor-pointer rounded-lg px-4 py-1.5 text-xs font-semibold transition ${
+                  className={`min-h-[42px] cursor-pointer rounded-lg px-4 py-1.5 text-xs font-semibold transition ${
                     viewMode === 'outdoor'
                       ? 'bg-charcoal text-white shadow-xs'
                       : 'text-charcoal-muted hover:text-charcoal'

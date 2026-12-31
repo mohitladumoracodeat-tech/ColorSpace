@@ -3,7 +3,7 @@
 export function Header() {
   return (
     <header className="relative z-40 border-b border-border-warm bg-surface">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
+      <div className="mx-auto flex max-w-7xl items-center justify-between px-3.5 py-2.5 sm:px-5 sm:py-3 lg:px-6">
         {/* Brand Logo / Name */}
         <a href="#top" className="flex items-center gap-2.5">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sage text-white shadow-sm">
@@ -32,23 +32,23 @@ export function Header() {
           </div>
         </a>
 
-        {/* Simple navigation-style labels */}
-        <nav aria-label="Section navigation" className="hidden items-center gap-6 md:flex">
+        {/* Simple navigation-style labels (visible on tablets & desktop) */}
+        <nav aria-label="Section navigation" className="hidden items-center gap-2 sm:flex md:gap-5">
           <a
             href="#visualizer"
-            className="text-sm font-medium text-charcoal-muted transition-colors hover:text-charcoal"
+            className="inline-flex min-h-[40px] items-center rounded-lg px-2.5 text-sm font-medium text-charcoal-muted transition-colors hover:bg-ivory hover:text-charcoal"
           >
             Visualizer
           </a>
           <a
             href="#rooms"
-            className="text-sm font-medium text-charcoal-muted transition-colors hover:text-charcoal"
+            className="inline-flex min-h-[40px] items-center rounded-lg px-2.5 text-sm font-medium text-charcoal-muted transition-colors hover:bg-ivory hover:text-charcoal"
           >
             Rooms
           </a>
           <a
             href="#palette"
-            className="text-sm font-medium text-charcoal-muted transition-colors hover:text-charcoal"
+            className="inline-flex min-h-[40px] items-center rounded-lg px-2.5 text-sm font-medium text-charcoal-muted transition-colors hover:bg-ivory hover:text-charcoal"
           >
             Palette
           </a>

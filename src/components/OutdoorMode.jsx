@@ -432,17 +432,34 @@ export function OutdoorMode({ modeSwitcher }) {
     })
   }
 
-  // Manual brush painting helpers (building image coordinates)
+  // Manual brush painting helpers — accounts for object-contain letterboxing on every viewport
   const clientToMaskPt = (clientX, clientY) => {
     const canvas = canvasRef.current
-    if (!canvas || !maskWidth || !maskHeight) return null
+    if (!canvas || !maskWidth || !maskHeight || !canvas.width || !canvas.height) return null
     const rect = canvas.getBoundingClientRect()
     if (!rect.width || !rect.height) return null
-    const x = Math.round(((clientX - rect.left) / rect.width) * maskWidth)
-    const y = Math.round(((clientY - rect.top) / rect.height) * maskHeight)
+
+    const imgAspect = canvas.width / canvas.height
+    const boxAspect = rect.width / rect.height
+    let drawW = rect.width
+    let drawH = rect.height
+    let offsetX = 0
+    let offsetY = 0
+    if (imgAspect > boxAspect) {
+      drawH = rect.width / imgAspect
+      offsetY = (rect.height - drawH) / 2
+    } else {
+      drawW = rect.height * imgAspect
+      offsetX = (rect.width - drawW) / 2
+    }
+
+    const normX = (clientX - rect.left - offsetX) / drawW
+    const normY = (clientY - rect.top - offsetY) / drawH
+    if (normX < 0 || normX > 1 || normY < 0 || normY > 1) return null
+
     return {
-      x: Math.max(0, Math.min(maskWidth - 1, x)),
-      y: Math.max(0, Math.min(maskHeight - 1, y)),
+      x: Math.max(0, Math.min(maskWidth - 1, Math.round(normX * maskWidth))),
+      y: Math.max(0, Math.min(maskHeight - 1, Math.round(normY * maskHeight))),
     }
   }
 
@@ -471,6 +488,8 @@ export function OutdoorMode({ modeSwitcher }) {
     if (!editorOpen || analysisStatus !== 'ready') return
     const pt = clientToMaskPt(e.clientX, e.clientY)
     if (!pt) return
+    e.preventDefault()
+    e.currentTarget.setPointerCapture?.(e.pointerId)
     isDrawingRef.current = true
     lastPtRef.current = pt
     stampBrush(pt.x, pt.y)
@@ -683,7 +702,7 @@ export function OutdoorMode({ modeSwitcher }) {
 
         {/* Detected Exterior Surface Cards (dynamic, never invented) */}
         {analysisStatus === 'ready' && surfaces.length > 0 && (
-          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
             {surfaces.map((s) => {
               const isSelected = activeSurfaceId === s.id
               const col = renderedColors[s.id] || null
@@ -784,7 +803,7 @@ export function OutdoorMode({ modeSwitcher }) {
       </section>
 
       {/* Main Outdoor Workspace: Building Preview (Left) + Existing Paint Color Library (Right) */}
-      <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-[1fr_360px]">
+      <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_360px] xl:gap-6">
         <div className="flex min-w-0 flex-col gap-2.5">
           {/* Mode Switcher passed from App.jsx */}
           {modeSwitcher}
@@ -947,6 +966,7 @@ export function OutdoorMode({ modeSwitcher }) {
                     onPointerDown={handleCanvasPointerDown}
                     onPointerMove={handleCanvasPointerMove}
                     onPointerUp={handleCanvasPointerUp}
+                    onPointerCancel={handleCanvasPointerUp}
                     onPointerLeave={handleCanvasPointerUp}
                     className={`block max-h-[600px] w-full object-contain ${
                       editorOpen ? 'cursor-crosshair touch-none' : ''
@@ -971,10 +991,10 @@ export function OutdoorMode({ modeSwitcher }) {
                         aria-label="Drag Before and After slider"
                         onPointerDown={() => setIsDraggingSplit(true)}
                         onTouchStart={() => setIsDraggingSplit(true)}
-                        className="absolute bottom-0 top-0 z-20 flex w-0.5 -translate-x-1/2 cursor-ew-resize items-center justify-center bg-white shadow"
+                        className="absolute bottom-0 top-0 z-20 flex w-0.5 -translate-x-1/2 cursor-ew-resize touch-none items-center justify-center bg-white shadow"
                         style={{ left: `${splitPercent}%` }}
                       >
-                        <span className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-charcoal text-[10px] font-bold text-white shadow-md">
+                        <span className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-white bg-charcoal text-xs font-bold text-white shadow-md">
                           ⇄
                         </span>
                       </button>
@@ -1198,11 +1218,11 @@ export function OutdoorMode({ modeSwitcher }) {
                     </ul>
                   </div>
 
-                  <div className="mt-3 flex items-center gap-2 pt-2 border-t border-border-warm/60">
+                  <div className="mt-3 flex items-center gap-2 border-t border-border-warm/60 pt-2">
                     <button
                       type="button"
                       onClick={() => setPreviewComboId(isPreviewing ? null : combo.id)}
-                      className={`flex-1 cursor-pointer rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                      className={`min-h-[42px] flex-1 cursor-pointer rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
                         isPreviewing
                           ? 'border-charcoal bg-charcoal text-white'
                           : 'border-border-warm bg-surface text-charcoal hover:border-sage'
@@ -1213,7 +1233,7 @@ export function OutdoorMode({ modeSwitcher }) {
                     <button
                       type="button"
                       onClick={() => handleApplyCombo(combo)}
-                      className="flex-1 cursor-pointer rounded-xl bg-sage px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-sage-dark"
+                      className="min-h-[42px] flex-1 cursor-pointer rounded-xl bg-sage px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-sage-dark"
                     >
                       Apply Colors
                     </button>

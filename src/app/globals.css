@@ -20,10 +20,47 @@
     font-family: var(--font-sans);
     background-color: var(--color-ivory);
     color: var(--color-charcoal);
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    overflow-x: hidden;
+    overscroll-behavior-y: contain;
+  }
+
+  button,
+  a,
+  select,
+  input[type="range"],
+  input[type="checkbox"] {
+    touch-action: manipulation;
   }
 
   h1, h2, h3, h4 {
     font-family: var(--font-display);
+  }
+
+  /* Tablet-friendly range slider thumbs (easy for finger & stylus) */
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    height: 22px;
+    width: 22px;
+    border-radius: 9999px;
+    background: var(--color-sage);
+    border: 2.5px solid #ffffff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+    cursor: pointer;
+  }
+
+  input[type="range"]::-moz-range-thumb {
+    height: 22px;
+    width: 22px;
+    border-radius: 9999px;
+    background: var(--color-sage);
+    border: 2.5px solid #ffffff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+    cursor: pointer;
   }
 }
 
@@ -40,4 +77,14 @@
 .thin-scroll::-webkit-scrollbar-thumb {
   background-color: #d6d0c4;
   border-radius: 9999px;
+}
+
+/* Respect user reduced-motion preferences on tablets */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

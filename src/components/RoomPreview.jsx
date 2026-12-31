@@ -1057,6 +1057,7 @@ export function RoomPreview({
             onPointerDown={handlePointerDownCanvas}
             onPointerMove={handlePointerMoveCanvas}
             onPointerUp={handlePointerUpCanvas}
+            onPointerCancel={handlePointerUpCanvas}
             onDoubleClick={() => {
               if (editorOpen && activeTool === 'polygon' && polygonPts.length >= 3) {
                 finishPolygon()

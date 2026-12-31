@@ -288,7 +288,7 @@ export function WallColorStudio({
       {/* Unified 5-Surface Cards:
           - Normal Mode: ONLY the first card ("Wall") is active & clickable; the other 4 are blurred & disabled.
           - 3D Mode: ALL 5 cards (Front Wall, Left Wall, Right Wall, Back Wall, Ceiling) are active & clickable. */}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5">
         {WALL_SLOTS.map((slot, idx) => {
           const isLockedInNormal = !is3D && idx > 0
           const isSelected = is3D ? selectedSurfaceId === slot.id : idx === 0

@@ -1,0 +1,52 @@
+[
+  {
+    "id": "neutrals-browns-greys",
+    "name": "Neutrals: Browns & Greys",
+    "count": 608
+  },
+  {
+    "id": "purples",
+    "name": "Purples",
+    "count": 228
+  },
+  {
+    "id": "blues",
+    "name": "Blues",
+    "count": 212
+  },
+  {
+    "id": "oranges",
+    "name": "Oranges",
+    "count": 212
+  },
+  {
+    "id": "blue-greens",
+    "name": "Blue-Greens",
+    "count": 204
+  },
+  {
+    "id": "greens",
+    "name": "Greens",
+    "count": 188
+  },
+  {
+    "id": "reds",
+    "name": "Reds",
+    "count": 188
+  },
+  {
+    "id": "whites",
+    "name": "Whites",
+    "count": 186
+  },
+  {
+    "id": "yellow-greens",
+    "name": "Yellow-Greens",
+    "count": 156
+  },
+  {
+    "id": "yellows",
+    "name": "Yellows",
+    "count": 140
+  }
+]

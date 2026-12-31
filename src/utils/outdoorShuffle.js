@@ -1,30 +1,6 @@
-import { PAINT_COLORS } from '../data/palettes'
+import { loadBirlaOpusCatalogue } from '../data/palettes'
 
 export const OUTDOOR_STYLE_OPTIONS = ['Auto', 'Modern', 'Premium', 'Natural', 'Coastal', 'Classic']
-
-const COLOR_BY_ID = new Map(PAINT_COLORS.map((c) => [c.id, c]))
-
-/**
- * Curated harmonious exterior palettes using STRICTLY real Paint Color Library IDs.
- * Every combination has balanced main, secondary/pillar, and accent/trim tones.
- */
-const HARMONY_TEMPLATES = [
-  { name: 'Modern Minimal', style: 'Modern', primary: 'w1', secondary: 'gr2', accent: 'gr6' },
-  { name: 'Urban Slate', style: 'Modern', primary: 'gr1', secondary: 'gr4', accent: 'gr6' },
-  { name: 'Crisp Architectural', style: 'Modern', primary: 'w5', secondary: 'gr3', accent: 'bl6' },
-  { name: 'Warm Ivory Villa', style: 'Premium', primary: 'w4', secondary: 'be2', accent: 'br5' },
-  { name: 'Travertine Elegance', style: 'Premium', primary: 'be1', secondary: 'be6', accent: 'br6' },
-  { name: 'Cashmere Stone', style: 'Premium', primary: 'be4', secondary: 'br1', accent: 'br4' },
-  { name: 'Botanical Sage', style: 'Natural', primary: 'w3', secondary: 'gn1', accent: 'gn6' },
-  { name: 'Olive Courtyard', style: 'Natural', primary: 'be2', secondary: 'gn5', accent: 'br5' },
-  { name: 'Eucalyptus Estate', style: 'Natural', primary: 'w2', secondary: 'gn2', accent: 'br4' },
-  { name: 'Coastal Breeze', style: 'Coastal', primary: 'w6', secondary: 'bl2', accent: 'bl6' },
-  { name: 'Harbor Mist', style: 'Coastal', primary: 'bl1', secondary: 'w5', accent: 'bl4' },
-  { name: 'Seaside Linen', style: 'Coastal', primary: 'w3', secondary: 'bl3', accent: 'be6' },
-  { name: 'Terracotta Heritage', style: 'Classic', primary: 'w1', secondary: 'be3', accent: 'br3' },
-  { name: 'Almond Classic', style: 'Classic', primary: 'be5', secondary: 'br2', accent: 'br6' },
-  { name: 'Timeless Sandstone', style: 'Classic', primary: 'w2', secondary: 'be1', accent: 'br4' },
-]
 
 function makeSignature(assignments) {
   return Object.keys(assignments)
@@ -33,34 +9,70 @@ function makeSignature(assignments) {
     .join('|')
 }
 
-function assignTemplateToSurfaces(template, surfaces, lockedColors, targetSurfaceIds, currentColors) {
-  const assignments = {}
-  const targetSet = new Set(targetSurfaceIds)
-
-  surfaces.forEach((surface, idx) => {
-    const id = surface.id
-    if (lockedColors[id]) {
-      assignments[id] = lockedColors[id]
-      return
-    }
-    if (!targetSet.has(id) && currentColors[id]) {
-      assignments[id] = currentColors[id]
-      return
-    }
-
-    let pickedId = template.primary
-    if (id.includes('pillar') || id.includes('balcony') || idx === 1) {
-      pickedId = template.secondary
-    } else if (id.includes('roof') || id.includes('door') || id.includes('boundary') || idx >= 2) {
-      pickedId = template.accent
-    }
-    assignments[id] = COLOR_BY_ID.get(pickedId) || PAINT_COLORS[0]
-  })
-
-  return assignments
+function getLuminance(hex) {
+  const h = String(hex || '').replace('#', '')
+  if (h.length !== 6) return 0.5
+  const r = parseInt(h.slice(0, 2), 16) / 255
+  const g = parseInt(h.slice(2, 4), 16) / 255
+  const b = parseInt(h.slice(4, 6), 16) / 255
+  return 0.299 * r + 0.587 * g + 0.114 * b
 }
 
-function buildLocalHarmonyCombinations({
+function pickRandom(list) {
+  if (!list.length) return null
+  return list[Math.floor(Math.random() * list.length)]
+}
+
+/**
+ * Selects a balanced, diverse subset (~60 verified Birla Opus shades) to pass
+ * to Gemini so the prompt stays compact while guaranteeing EVERY returned ID
+ * exists in the central 2,322-shade Birla Opus dataset.
+ */
+function sampleBalancedPalette(colours, stylePreference) {
+  const whites = colours.filter((c) => c.category === 'Whites')
+  const neutrals = colours.filter((c) => c.category === 'Neutrals: Browns & Greys')
+  const lightNeutrals = neutrals.filter((c) => getLuminance(c.hex) >= 0.62)
+  const midNeutrals = neutrals.filter((c) => {
+    const l = getLuminance(c.hex)
+    return l >= 0.34 && l < 0.62
+  })
+  const darkNeutrals = neutrals.filter((c) => getLuminance(c.hex) < 0.34)
+  const greens = colours.filter((c) => c.category === 'Greens' || c.category === 'Yellow-Greens')
+  const blues = colours.filter((c) => c.category === 'Blues' || c.category === 'Blue-Greens')
+  const warmAccents = colours.filter(
+    (c) => c.category === 'Oranges' || c.category === 'Reds' || c.category === 'Yellows',
+  )
+
+  const takeRandom = (arr, n) => {
+    const copy = [...arr]
+    const out = []
+    while (copy.length && out.length < n) {
+      const idx = Math.floor(Math.random() * copy.length)
+      out.push(copy.splice(idx, 1)[0])
+    }
+    return out
+  }
+
+  const subset = [
+    ...takeRandom(whites, 10),
+    ...takeRandom(lightNeutrals, 10),
+    ...takeRandom(midNeutrals, 10),
+    ...takeRandom(darkNeutrals, 8),
+    ...takeRandom(greens, stylePreference === 'Natural' ? 14 : 7),
+    ...takeRandom(blues, stylePreference === 'Coastal' ? 14 : 7),
+    ...takeRandom(warmAccents, stylePreference === 'Classic' ? 14 : 6),
+  ]
+
+  const seen = new Set()
+  return subset.filter((c) => {
+    if (!c || seen.has(c.id)) return false
+    seen.add(c.id)
+    return true
+  })
+}
+
+function buildLocalBirlaHarmonyCombinations({
+  colours,
   surfaces,
   lockedColors = {},
   targetSurfaceIds = [],
@@ -68,36 +80,70 @@ function buildLocalHarmonyCombinations({
   stylePreference = 'Auto',
   previousSignatures = [],
 }) {
-  const prevSet = new Set(previousSignatures)
-  const pool =
+  const whites = colours.filter((c) => c.category === 'Whites')
+  const neutrals = colours.filter((c) => c.category === 'Neutrals: Browns & Greys')
+  const lightNeutrals = neutrals.filter((c) => getLuminance(c.hex) >= 0.62)
+  const midNeutrals = neutrals.filter((c) => {
+    const l = getLuminance(c.hex)
+    return l >= 0.34 && l < 0.62
+  })
+  const darkNeutrals = neutrals.filter((c) => getLuminance(c.hex) < 0.34)
+  const greens = colours.filter((c) => c.category === 'Greens' || c.category === 'Yellow-Greens')
+  const blues = colours.filter((c) => c.category === 'Blues' || c.category === 'Blue-Greens')
+  const terracotta = colours.filter((c) => c.category === 'Oranges' || c.category === 'Reds')
+
+  const templates = [
+    { name: 'Modern Monochrome', style: 'Modern', primaryPool: whites, secondaryPool: midNeutrals, accentPool: darkNeutrals },
+    { name: 'Premium Sandstone', style: 'Premium', primaryPool: lightNeutrals, secondaryPool: midNeutrals, accentPool: darkNeutrals },
+    { name: 'Natural Sage Courtyard', style: 'Natural', primaryPool: whites, secondaryPool: greens, accentPool: darkNeutrals },
+    { name: 'Coastal Horizon', style: 'Coastal', primaryPool: whites, secondaryPool: blues, accentPool: midNeutrals },
+    { name: 'Classic Terracotta', style: 'Classic', primaryPool: lightNeutrals, secondaryPool: terracotta, accentPool: darkNeutrals },
+  ]
+
+  const ordered =
     stylePreference && stylePreference !== 'Auto'
       ? [
-          ...HARMONY_TEMPLATES.filter((t) => t.style === stylePreference),
-          ...HARMONY_TEMPLATES.filter((t) => t.style !== stylePreference),
+          ...templates.filter((t) => t.style === stylePreference),
+          ...templates.filter((t) => t.style !== stylePreference),
         ]
-      : [...HARMONY_TEMPLATES]
+      : [...templates]
 
-  // Rotate starting offset deterministically-randomly so Shuffle Again yields fresh sets
-  const startOffset = Math.floor(Math.random() * pool.length)
-  const rotated = [...pool.slice(startOffset), ...pool.slice(0, startOffset)]
-
+  const prevSet = new Set(previousSignatures)
+  const targetSet = new Set(targetSurfaceIds)
   const combos = []
-  const usedSigs = new Set(prevSet)
 
-  for (const tpl of rotated) {
-    if (combos.length >= 3) break
-    const assignments = assignTemplateToSurfaces(
-      tpl,
-      surfaces,
-      lockedColors,
-      targetSurfaceIds,
-      currentColors,
-    )
+  for (let attempt = 0; attempt < 24 && combos.length < 3; attempt++) {
+    const tpl = ordered[attempt % ordered.length]
+    const primary = pickRandom(tpl.primaryPool) || colours[0]
+    const secondary = pickRandom(tpl.secondaryPool) || colours[1] || primary
+    const accent = pickRandom(tpl.accentPool) || colours[2] || secondary
+
+    const assignments = {}
+    surfaces.forEach((surface, idx) => {
+      const sid = surface.id
+      if (lockedColors[sid]) {
+        assignments[sid] = lockedColors[sid]
+        return
+      }
+      if (!targetSet.has(sid) && currentColors[sid]) {
+        assignments[sid] = currentColors[sid]
+        return
+      }
+      if (sid.includes('pillar') || sid.includes('balcony') || idx === 1) {
+        assignments[sid] = secondary
+      } else if (sid.includes('roof') || sid.includes('door') || sid.includes('boundary') || idx >= 2) {
+        assignments[sid] = accent
+      } else {
+        assignments[sid] = primary
+      }
+    })
+
     const sig = makeSignature(assignments)
-    if (usedSigs.has(sig)) continue
-    usedSigs.add(sig)
+    if (prevSet.has(sig) && attempt < 18) continue
+    prevSet.add(sig)
+
     combos.push({
-      id: `combo-${Date.now()}-${combos.length}`,
+      id: `bo-combo-${Date.now()}-${combos.length}`,
       name: tpl.name,
       style: tpl.style,
       source: 'library-harmony',
@@ -106,35 +152,12 @@ function buildLocalHarmonyCombinations({
     })
   }
 
-  // Guarantee EXACTLY 3 combinations even if almost all surfaces are locked
-  let fallbackIdx = 0
-  while (combos.length < 3) {
-    const tpl = rotated[fallbackIdx % rotated.length]
-    const assignments = assignTemplateToSurfaces(
-      tpl,
-      surfaces,
-      lockedColors,
-      targetSurfaceIds,
-      currentColors,
-    )
-    combos.push({
-      id: `combo-fill-${Date.now()}-${combos.length}`,
-      name: `${tpl.name} ${combos.length + 1}`,
-      style: tpl.style,
-      source: 'library-harmony',
-      assignments,
-      signature: `${makeSignature(assignments)}-${combos.length}`,
-    })
-    fallbackIdx++
-  }
-
   return combos.slice(0, 3)
 }
 
 /**
- * Generates EXACTLY 3 exterior color combinations by combining:
- * 1) Server-side Gemini AI building analysis (when GEMINI_API_KEY is configured)
- * 2) Existing ColorSpace Paint Color Library (strictly valid library colors)
+ * Generates EXACTLY 3 exterior combinations strictly from the central
+ * verified Birla Opus colour catalogue (2,322 official shades).
  */
 export async function generateOutdoorShuffleCombinations({
   surfaces = [],
@@ -149,14 +172,26 @@ export async function generateOutdoorShuffleCombinations({
     return { source: 'none', combinations: [] }
   }
 
+  const catalogue = await loadBirlaOpusCatalogue()
+  const colours = catalogue.colours
+  const byId = new Map(colours.map((c) => [c.id, c]))
+
   const lockedIdMap = {}
   for (const [sid, col] of Object.entries(lockedColors)) {
-    if (col?.id) lockedIdMap[sid] = col.id
+    if (col?.id && byId.has(col.id)) lockedIdMap[sid] = col.id
   }
 
   const eligibleForApi = surfaces
     .filter((s) => targetSurfaceIds.includes(s.id) || lockedColors[s.id])
     .map((s) => ({ id: s.id, label: s.label, coveragePercent: s.coveragePercent }))
+
+  const sampledPalette = sampleBalancedPalette(colours, stylePreference)
+  // Always ensure locked colors are present in the palette sent to Gemini
+  for (const lid of Object.values(lockedIdMap)) {
+    if (!sampledPalette.some((c) => c.id === lid) && byId.has(lid)) {
+      sampledPalette.push(byId.get(lid))
+    }
+  }
 
   try {
     const res = await fetch('/api/shuffle-outdoor-colors', {
@@ -167,9 +202,10 @@ export async function generateOutdoorShuffleCombinations({
         lockedColors: lockedIdMap,
         stylePreference,
         analysis,
-        palette: PAINT_COLORS.map((c) => ({
+        palette: sampledPalette.map((c) => ({
           id: c.id,
           name: c.name,
+          shadeCode: c.shadeCode,
           hex: c.hex,
           category: c.category,
         })),
@@ -191,12 +227,12 @@ export async function generateOutdoorShuffleCombinations({
               assignments[sid] = currentColors[sid]
             } else {
               const colorId = combo.assignments?.[sid]
-              assignments[sid] = COLOR_BY_ID.get(colorId) || currentColors[sid] || PAINT_COLORS[0]
+              assignments[sid] = byId.get(colorId) || currentColors[sid] || sampledPalette[idx] || colours[0]
             }
           }
           return {
-            id: `ai-combo-${Date.now()}-${idx}`,
-            name: combo.name || `AI Exterior ${idx + 1}`,
+            id: `bo-ai-combo-${Date.now()}-${idx}`,
+            name: combo.name || `Birla Opus Exterior ${idx + 1}`,
             style: combo.style || stylePreference,
             source: 'gemini-ai',
             assignments,
@@ -208,12 +244,13 @@ export async function generateOutdoorShuffleCombinations({
       }
     }
   } catch {
-    // Cleanly fall through to Paint Library harmony rules
+    // Cleanly fall through to Birla Opus local harmony rules
   }
 
   return {
     source: 'library-harmony',
-    combinations: buildLocalHarmonyCombinations({
+    combinations: buildLocalBirlaHarmonyCombinations({
+      colours,
       surfaces,
       lockedColors,
       targetSurfaceIds,
